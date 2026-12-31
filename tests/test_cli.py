@@ -1756,8 +1756,9 @@ def test_login_suggestion_names_non_default_session(tmp_path: Path) -> None:
 
     assert command(DEFAULT_SESSION_DIR / "session.json") == "pc2 login"
     assert command(tmp_path / "s.json") == f"pc2 login --session {tmp_path / 's.json'}"
+    quote = '"' if sys.platform == "win32" else "'"
     assert command(tmp_path / "my dir" / "s.json") == (
-        f"pc2 login --session '{tmp_path / 'my dir' / 's.json'}'"
+        f"pc2 login --session {quote}{tmp_path / 'my dir' / 's.json'}{quote}"
     )
     # Relative paths are made absolute: the user's terminal has another cwd.
     assert command(Path("my.json")) == f"pc2 login --session {Path.cwd() / 'my.json'}"
