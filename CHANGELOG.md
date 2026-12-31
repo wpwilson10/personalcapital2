@@ -22,11 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   insecure permissions, because Windows doesn't have POSIX file modes, and
   saving over an existing file failed. The permission check now runs only on
   POSIX systems. (#14)
-- The suggested `pc2 login --session <path>` command is now quoted correctly
-  for Windows.
+- The suggested `pc2 login --session <path>` command now uses double quotes on
+  Windows, because Command Prompt doesn't understand single quotes.
+- The session file is created readable only by its owner. Before, it could be
+  readable by other local users for a moment while it was being saved.
 
 ### Documentation
 
+- The README says how the session file is protected on each system.
 - Per-account `performance` is a cumulative percent and can be badly wrong,
   even with the wrong sign, when money moved in or out of the account. Check it
   against `date_range_performance_value_change`.

@@ -108,7 +108,7 @@ If stdin closes before a code arrives, `pc2 login` fails with `EmpowerAuthError`
 | 3 | API error (request failed, rate limited, HTTP 4xx/5xx from Empower) |
 | 4 | Unexpected error |
 | 5 | Network error (transport-level failure reaching Empower) |
-| 141 | stdout closed early by the reader (e.g. `pc2 transactions \| head`); nothing is written to stderr |
+| 141 | stdout closed early by the reader (e.g. `pc2 transactions \| head`); nothing is written to stderr. Not handled on Windows yet, where it shows an error and exits 4 or 120 |
 
 ## Structured errors
 

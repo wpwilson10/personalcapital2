@@ -590,7 +590,10 @@ class EmpowerClient:
     # --- Session Persistence ---
 
     def save_session(self, path: Path | None = None) -> None:
-        """Save session cookies and CSRF token to a JSON file (chmod 600).
+        """Save session cookies and CSRF token to a JSON file.
+
+        On POSIX the file is readable only by its owner (mode 600). On Windows
+        it gets the permissions of the folder it is in.
 
         Persists each cookie's ``domain``/``path``/``expires`` (not just
         name=value). Dropping the domain — as a plain ``{name: value}`` dump
@@ -600,8 +603,8 @@ class EmpowerClient:
         rejects ("Session not authenticated"). Preserving the domain lets the
         next login's Set-Cookie overwrite the stale cookie by key.
 
-        Uses atomic write (write to temp file, then rename) to prevent
-        corrupt or world-readable session files on crash.
+        Uses atomic write (write to an owner-only temp file, then replace) to
+        prevent corrupt or world-readable session files on crash.
         """
         target = path or self._session_path
         if target is None:
@@ -626,11 +629,14 @@ class EmpowerClient:
             "cookies": cookies,
         }
 
-        # Atomic write: write to temp file, chmod, then replace
+        # Atomic write: temp file, then replace. The temp file is created with mode
+        # 600, so its contents are never readable by others, even briefly.
         tmp = target.with_suffix(".tmp")
         try:
-            tmp.write_text(json.dumps(session_data))
-            tmp.chmod(0o600)
+            tmp.unlink(missing_ok=True)  # a leftover file would keep its old mode
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(json.dumps(session_data))
             tmp.replace(target)  # unlike rename(), also overwrites on Windows
         except Exception:
             tmp.unlink(missing_ok=True)

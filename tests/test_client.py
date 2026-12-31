@@ -610,6 +610,29 @@ def test_save_session_overwrites_existing_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Windows has no POSIX file modes")
+def test_save_session_is_never_readable_by_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The temp file holds live cookies, so it must be private before it is written."""
+    session_path = tmp_path / "session.json"
+    leftover = tmp_path / "session.tmp"
+    leftover.write_text("old")
+    leftover.chmod(0o644)
+    modes: list[int] = []
+    real_dumps = json.dumps
+
+    def dumps(data: object) -> str:
+        modes.append(leftover.stat().st_mode & 0o777)
+        return real_dumps(data)
+
+    monkeypatch.setattr("personalcapital2.client.json.dumps", dumps)
+    EmpowerClient(session_path=session_path).save_session()
+
+    assert modes == [0o600]
+    assert session_path.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows has no POSIX file modes")
 def test_load_session_rejects_insecure_permissions(tmp_path: Path) -> None:
     session_path = tmp_path / "session.json"
     session_path.write_text(json.dumps({"csrf": "leaked", "cookies": []}))

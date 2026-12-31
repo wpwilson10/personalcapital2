@@ -8,7 +8,6 @@ import os
 import shlex
 import sys
 from pathlib import Path  # noqa: TC003 — used at runtime for default arg and file ops
-from subprocess import list2cmdline
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -90,8 +89,9 @@ def login_suggestion(session_path: Path) -> str:
     path = session_path.expanduser().absolute()
     command = "pc2 login"
     if path != _BUILTIN_SESSION_PATH:
-        # cmd.exe doesn't treat single quotes as quotes, so Windows needs its own quoting.
-        quoted = list2cmdline([str(path)]) if os.name == "nt" else shlex.quote(str(path))
+        # cmd.exe doesn't treat single quotes as quotes. Double quotes work in every
+        # Windows shell, and a Windows path can't contain one.
+        quoted = f'"{path}"' if os.name == "nt" else shlex.quote(str(path))
         command += f" --session {quoted}"
     return f"Ask the user to run `{command}` in a terminal, then retry."
 

@@ -1536,7 +1536,7 @@ cli.main(sys.argv[1:])
 """
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows reports a closed pipe differently")
+@pytest.mark.skipif(sys.platform == "win32", reason="Not handled on Windows yet")
 @pytest.mark.parametrize(
     "script",
     [
@@ -1664,7 +1664,7 @@ def test_no_terminal_open_stdin_fails_fast(
     assert err["type"] == "EmpowerAuthError"
     assert expected_error in err["error"]
     assert err["suggestion"] == login_suggestion(session)
-    assert f"--session {session}" in err["suggestion"]
+    assert str(session) in err["suggestion"]
 
 
 def test_headless_login_reads_only_the_code_from_stdin(tmp_path: Path) -> None:
@@ -1755,10 +1755,15 @@ def test_login_suggestion_names_non_default_session(tmp_path: Path) -> None:
         return login_suggestion(session).split("`")[1]
 
     assert command(DEFAULT_SESSION_DIR / "session.json") == "pc2 login"
-    assert command(tmp_path / "s.json") == f"pc2 login --session {tmp_path / 's.json'}"
-    quote = '"' if sys.platform == "win32" else "'"
-    assert command(tmp_path / "my dir" / "s.json") == (
-        f"pc2 login --session {quote}{tmp_path / 'my dir' / 's.json'}{quote}"
+    # Windows paths are always double-quoted; POSIX paths only when they need it.
+    windows = sys.platform == "win32"
+    plain, special = ('"', '"') if windows else ("", "'")
+    assert command(tmp_path / "s.json") == (
+        f"pc2 login --session {plain}{tmp_path / 's.json'}{plain}"
     )
+    for folder in ("my dir", "R&D"):
+        path = tmp_path / folder / "s.json"
+        assert command(path) == f"pc2 login --session {special}{path}{special}"
     # Relative paths are made absolute: the user's terminal has another cwd.
-    assert command(Path("my.json")) == f"pc2 login --session {Path.cwd() / 'my.json'}"
+    relative = Path.cwd() / "my.json"
+    assert command(Path("my.json")) == f"pc2 login --session {plain}{relative}{plain}"
