@@ -563,7 +563,8 @@ async def test_handle_tool_errors_auth_branch_without_credentials_points_to_term
     mock_client.get_accounts.side_effect = EmpowerAuthError("Session not authenticated")
     text = await _call_tool(server, "get_accounts", mock_client=mock_client, expect_error=True)
     assert login_suggestion(session_file) in text
-    assert f"pc2 login --session {session_file}" in text
+    assert "pc2 login --session" in text
+    assert str(session_file) in text
     assert "start_authentication" not in text
 
 

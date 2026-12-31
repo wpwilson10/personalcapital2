@@ -54,6 +54,8 @@ print(f"Net cashflow: ${result.summary.net_cashflow:,.2f}")
 
 Credentials go to Empower over HTTPS only — never stored, logged, or transmitted elsewhere.
 
+The session file gives access to your account until the session expires. On Linux and macOS, `pc2` makes it readable only by you. On Windows it has the permissions of the folder it is in, so keep it inside your user profile, as the default path is.
+
 > **Note:** Empower removed email 2FA — verification codes are sent by SMS only. `EMPOWER_2FA_MODE` is kept for compatibility but now only accepts `sms`; a stale `email` value raises a clear error pointing you to SMS.
 
 Sessions live ~24 hours. With `EMPOWER_EMAIL` and `EMPOWER_PASSWORD` set, a command whose session has expired signs in again on its own, as long as Empower doesn't ask for a new SMS code. When it does, the command prompts for the code in a terminal. Without a terminal, it fails before any code is sent, and you run `pc2 login`. Override the session path per-command with `--session`.
