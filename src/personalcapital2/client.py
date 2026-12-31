@@ -146,6 +146,10 @@ _USERNAME_ACCOUNT_HINTS: dict[str, str] = {
 # retry in auth.authenticate() handles, so it is never a LoginRejectedError.
 _SESSION_ERROR_CODE = "201"
 
+# Windows controls access with ACLs. Its st_mode always looks world-readable and
+# chmod() can't change that, so the session file's mode means nothing there.
+_HAS_POSIX_MODES = os.name == "posix"
+
 
 def _is_json_list(value: object) -> TypeGuard[list[Any]]:
     """Narrow a decoded JSON value to an array."""
@@ -622,12 +626,12 @@ class EmpowerClient:
             "cookies": cookies,
         }
 
-        # Atomic write: write to temp file, chmod, then rename (POSIX atomic)
+        # Atomic write: write to temp file, chmod, then replace
         tmp = target.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps(session_data))
             tmp.chmod(0o600)
-            tmp.rename(target)
+            tmp.replace(target)  # unlike rename(), also overwrites on Windows
         except Exception:
             tmp.unlink(missing_ok=True)
             raise
@@ -637,7 +641,7 @@ class EmpowerClient:
         """Reload session (CSRF token + cookies) from disk.
 
         No-op if no session path is configured or the file doesn't exist.
-        Rejects files with insecure permissions (group/world-readable).
+        On POSIX, rejects files with insecure permissions (group/world-readable).
 
         Useful for long-running processes (e.g. MCP servers) that need to
         pick up a fresh session after the user re-authenticates.
@@ -647,7 +651,7 @@ class EmpowerClient:
 
         # Verify permissions before loading — reject world/group-readable session files
         file_mode = self._session_path.stat().st_mode
-        if file_mode & 0o077:
+        if _HAS_POSIX_MODES and file_mode & 0o077:
             log.warning(
                 "Session file %s has insecure permissions (%o) — skipping load. Run: chmod 600 %s",
                 self._session_path,

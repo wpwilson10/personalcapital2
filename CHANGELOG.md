@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the sum over every account, which equals Empower's `aggregateBalance`.
   Amounts owed count as positive, so it is not net worth. Before, it was the
   investment total.
+- **Saved sessions work on Windows.** The session file was always skipped for
+  insecure permissions, because Windows doesn't have POSIX file modes, and
+  saving over an existing file failed. The permission check now runs only on
+  POSIX systems. (#14)
 
 ### Documentation
 

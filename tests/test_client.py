@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pickle
 from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, patch
@@ -589,21 +590,46 @@ def test_save_and_load_session(tmp_path: Path) -> None:
     client.save_session()
 
     assert session_path.exists()
-    assert session_path.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert session_path.stat().st_mode & 0o777 == 0o600
 
     # Load into a new client — constructor auto-loads session
     client2 = EmpowerClient(session_path=session_path)
     assert client2._csrf == "saved-csrf"
 
 
+def test_save_session_overwrites_existing_file(tmp_path: Path) -> None:
+    session_path = tmp_path / "session.json"
+    client = EmpowerClient(session_path=session_path)
+    for csrf in ("first", "second"):
+        client._csrf = csrf
+        client.save_session()
+
+    assert EmpowerClient(session_path=session_path)._csrf == "second"
+    assert list(tmp_path.iterdir()) == [session_path]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows has no POSIX file modes")
 def test_load_session_rejects_insecure_permissions(tmp_path: Path) -> None:
     session_path = tmp_path / "session.json"
-    session_path.write_text(json.dumps({"csrf": "leaked", "cookies": {}}))
+    session_path.write_text(json.dumps({"csrf": "leaked", "cookies": []}))
     session_path.chmod(0o644)
 
     # Constructor auto-loads, but should skip insecure file
     client = EmpowerClient(session_path=session_path)
     assert client._csrf == ""  # Should not have loaded
+
+
+def test_load_session_ignores_mode_without_posix_modes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows reports 0o666 for every writable file, so the mode can't be checked."""
+    monkeypatch.setattr("personalcapital2.client._HAS_POSIX_MODES", False)
+    session_path = tmp_path / "session.json"
+    session_path.write_text(json.dumps({"csrf": "saved", "cookies": []}))
+    session_path.chmod(0o666)
+
+    assert EmpowerClient(session_path=session_path)._csrf == "saved"
 
 
 def test_load_session_handles_corrupt_json(tmp_path: Path) -> None:
