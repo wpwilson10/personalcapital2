@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -1535,6 +1536,7 @@ cli.main(sys.argv[1:])
 """
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows reports a closed pipe differently")
 @pytest.mark.parametrize(
     "script",
     [

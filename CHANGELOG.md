@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   insecure permissions, because Windows doesn't have POSIX file modes, and
   saving over an existing file failed. The permission check now runs only on
   POSIX systems. (#14)
+- The suggested `pc2 login --session <path>` command is now quoted correctly
+  for Windows.
 
 ### Documentation
 
